@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+  <title>Spatial PIN Pad 3D with 2D Baseline</title>
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+</head>
+<body>
+  <a-scene vr-mode-ui="enabled: true">
+
+    <a-sky color="#222"></a-sky>
+    <a-plane rotation="-90 0 0" width="50" height="50" color="#333"></a-plane>
+    <a-light type="ambient" color="#bbb"></a-light>
+    <a-light type="directional" color="#fff" position="0 10 5"></a-light>
+
+    <!-- Camera & Cursor -->
+    <a-entity id="camera" camera look-controls position="0 1.6 0">
+      <a-cursor fuse="true" fuse-timeout="2000" color="yellow"></a-cursor>
+    </a-entity>
+
+    <!-- Welcome Screen -->
+    <a-entity id="welcomeScreen">
+      <a-entity id="modeSelection" visible="false"></a-entity>
+
+      <a-text value="Welcome to the experiment !"
+              position="0 2.5 -2" align="center" width="5" color="#fff"></a-text>
+
+      <a-text id="pidLabel" value="" position="0 2.2 -2" align="center" width="4" color="#ccc"></a-text>
+
+      <!-- Quick guide shown on the welcome screen -->
+      <a-text
+        value="Quick Guide:\nGaze ≈2 s to select\nStart: gaze “Start Experiment”\nEnter PIN: gaze digits; “Delete” to undo\nConfirm: gaze “Confirm” (15 rounds)\nFinish: gaze “FINISH”"
+        position="-1.3 1.6 -2"
+        width="3.5"
+        align="left"
+        color="#FFF"
+        wrap-count="40">
+      </a-text>
+
+      <a-box id="startBtn" class="clickable" position="0 0.5 -2" width="1.5" height="0.5" depth="0.2" color="#FFB300">
+        <a-text value="Start Experiment" align="center" width="4" color="#000" position="0 0 0.12"></a-text>
+      </a-box>
+    </a-entity>
+
+
+    <!-- Next Participant Button -->
+
+
+    <a-entity id="nextParticipantBtn" visible="false">
+
+
+      <a-box id="nextBtn" class="clickable"
+             position="0 1.3 -2" width="1.5" height="0.5" depth="0.3" color="#8BC34A">
+        <a-text value="FINISH"
+                position="0 0 0.16"
+                align="center" width="4" color="#000"
+                look-at="#camera"></a-text>
+      </a-box>
+
+
+    </a-entity>
+
+
+
+
+    <!-- PIN Pad Section -->
+    <a-entity id="pinpadSection" visible="false">
+      <a-text id="mode"   value=""     position="0 2.7 -1.5" align="center" color="red"  width="3"></a-text>
+      <a-text id="status" value="PIN: " position="0 2.5 -1.5" align="center" color="#fff" width="3"></a-text>
+      <a-text id="targetPIN" value="Target: " position="0 2.3 -1.5" align="center" color="#00BCD4" width="3"></a-text>
+
+      <a-entity id="pinpad"></a-entity>
+
+      <a-box id="deleteBtn"  position="-0.6 2.0 -1.5" width="0.5" height="0.25" depth="0.05" color="#FF9800">
+        <a-text value="Delete"  align="center" baseline="center" color="#fff" width="2.5" position="0 0 0.03" look-at="#camera"></a-text>
+      </a-box>
+      <a-box id="confirmBtn" position=" 0.6 2.0 -1.5" width="0.5" height="0.25" depth="0.05" color="#2196F3">
+        <a-text value="Confirm" align="center" baseline="center" color="#fff" width="2.5" position="0 0 0.03" look-at="#camera"></a-text>
+      </a-box>
+    </a-entity>
+
+    <!-- Confirmation Popup -->
+    <a-entity id="confirmPopup" visible="false">
+      <a-plane position="0 1.6 -2" width="2" height="1.5" color="#FFF" opacity="0.95"></a-plane>
+      <a-text value="Save experiment log ~~~" position="0 2.2 -1.99" align="center" width="3.5" color="#000"></a-text>
+      <a-text id="popupMode"  value="" position="0 2 -1.99" align="center" width="2.5" color="#000"></a-text>
+      <a-text id="popupPIN" value="" position="0 1.8 -1.99" align="center" width="2.5" color="#000"></a-text>
+      <a-text id="popupTime"  value="" position="0 1.6 -1.99" align="center" width="2.5" color="#000"></a-text>
+      <a-text id="popupDeletes" value="" position="0 1.4 -1.99" align="center" width="2.5" color="#000"></a-text>
+      <a-text id="popupErrors"  value="" position="0 1.2 -1.99" align="center" width="2.5" color="#000"></a-text>
+      <a-text id="popupRound" value="" position="0 1 -1.99" align="center" width="2.5" color="#000"></a-text>
+    </a-entity>
+
+
+    <!-- Mode Break Panel: show after finishing 5 rounds in a mode -->
+    <a-entity id="modeBreakPanel" visible="false">
+      <a-plane position="0 1.6 -2" width="4" height="1.6" color="#FFF" opacity="0.95"></a-plane>
+      <a-text id="modeBreakTitle"
+              value="Mode Completed"
+              position="0 2.2 -1.99" align="center" width="3.5" color="#000"></a-text>
+      <a-text id="modeBreakHint"
+              value="Please complete the paper questionnaire for this mode.\nWhen ready, gaze at 'Next Mode'."
+              position="0 1.8 -1.99" align="center" width="3.2" color="#333"></a-text>
+
+      <a-box id="nextModeBtn" class="clickable"
+             position="0 1.2 -1.9" width="1.6" height="0.5" depth="0.2" color="#FFC107">
+        <a-text value="Next Mode"
+                position="0 0 0.12" align="center" width="3" color="#000" look-at="#camera"></a-text>
+      </a-box>
+    </a-entity>
+
+          <!-- End of Experiment Message -->
+      <a-text id="endMessage" value="Experiment Completed!"
+              position="0 2.5 -2" align="center" color="#4CAF50" width="6"
+              visible="false">
+      </a-text>
+
+
+
+    <a-entity id="popup" visible="false" position="0 2 -1">
+      <a-plane id="popup-bg" width="0" height="0" color="#FF0000" opacity="0.9"></a-plane>
+      <a-text id="popupText" value="" align="center" position="0 0 0.02" color="#FFFFFF" width="2">></a-text>
+    </a-entity>
+
+
+
+  </a-scene>
+
+  <!-- Export CSV button -->
+  <button id="exportBtn" style="position:absolute; top:10px; left:10px; z-index:1000; padding:8px;">Export CSV</button>
+
+  <script>
+    const labels = ['1','2','3','4','5','6','7','8','9','0'];
+
+    const fixedPositions3D = [
+      {x:0.5,y:1.6,z:-1.5}, {x:1.2,y:1.6,z:-1.2},
+      {x:1.5,y:1.6,z:0},   {x:1.2,y:1.6,z:1.2},
+      {x:0,  y:1.6,z:1.5}, {x:-1.2,y:1.6,z:1.2},
+      {x:-1.5,y:1.6,z:0},  {x:-1.2,y:1.6,z:-1.2},
+      {x:0.8,y:2.0,z:0},   {x:-0.8,y:2.0,z:0}
+    ];
+
+    let isDynamic  = false;
+    let isBaseline = false;
+    let inputPIN   = '';
+    let startTime  = 0;
+    let buttons    = [];
+    let deleteCount = 0;
+    let logs = [];
+    let allLogs = JSON.parse(localStorage.getItem('allLogs') || '[]');  // 合并累积
+
+    let lastLog = {};
+    let lastGazePosition = null;
+    let participantID = 0;
+
+
+        // === Experiment control ===
+    const modeOrder = ["baseline", "fixed", "dynamic"];  // Latin Square style (default order)
+    const pinList = ["9468", "4250", "2437", "1093", "0842"];  // 5 predefined PINs per mode
+
+    let currentModeIndex = 0;    // 0 = baseline, 1 = fixed, 2 = dynamic
+    let currentPinIndex = 0;     // 0~4
+    let errorCount = 0;          // Number of wrong attempts per PIN
+    let totalRounds = 0;         // From 1 to 15
+
+// DOM references
+    const targetPINText = document.getElementById('targetPIN');
+    const endMessage = document.getElementById('endMessage');
+
+
+
+    const modeSel       = document.getElementById('modeSelection');
+    const pinpadSection = document.getElementById('pinpadSection');
+
+    const welcomeScreen = document.getElementById('welcomeScreen');
+    const startBtn = document.getElementById('startBtn');
+
+    const pinpad        = document.getElementById('pinpad');
+    const modeText      = document.getElementById('mode');
+    const status        = document.getElementById('status');
+    const deleteBtn     = document.getElementById('deleteBtn');
+    const confirmBtn    = document.getElementById('confirmBtn');
+    const confirmPopup  = document.getElementById('confirmPopup');
+    const exportBtn     = document.getElementById('exportBtn');
+
+    const nextBtnEntity = document.getElementById('nextParticipantBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    addHoverEffect(nextBtn);
+    // Mode break panel refs
+    const modeBreakPanel  = document.getElementById('modeBreakPanel');
+    const modeBreakTitle  = document.getElementById('modeBreakTitle');
+    const modeBreakHint   = document.getElementById('modeBreakHint');
+    const nextModeBtn     = document.getElementById('nextModeBtn');
+    addHoverEffect(nextModeBtn); // gaze 高亮
+
+    nextModeBtn.addEventListener('click', () => {
+        if (!modeBreakPanel.getAttribute('visible')) return;
+      // 关闭面板 → 切换到下一模式并开始
+      modeBreakPanel.setAttribute('visible', false);
+
+      currentModeIndex++;
+      currentPinIndex = 0;
+
+      // 如果刚好已经是最后一个模式结束，则触发原有的“实验完成”流程
+      if (currentModeIndex >= modeOrder.length) {
+        // 复用你原本的收尾逻辑：合并日志、显式 FINISH 按钮等
+        // （直接调用一段和 showPopup 里最后那段相同的收尾代码）
+        allLogs.push(...logs);
+        localStorage.setItem('allLogs', JSON.stringify(allLogs));
+        confirmPopup.setAttribute('visible', false);
+        pinpadSection.setAttribute('visible', false);
+        endMessage.setAttribute('visible', true);
+        nextBtnEntity.setAttribute('visible', true);
+        return;
+      }
+
+      // 进入下一模式
+      confirmPopup.setAttribute('visible', false);
+      pinpadSection.setAttribute('visible', true);
+      startPINPad();
+    });
+
+
+
+        // Initially show only the welcome screen
+
+    pinpadSection.setAttribute('visible', false);
+    confirmPopup.setAttribute('visible', false);
+
+
+
+
+
+
+      const storedID = localStorage.getItem('participantID');
+      participantID = storedID !== null ? parseInt(storedID) : 0;
+      participantID = 0;
+      document.getElementById('pidLabel').setAttribute('value', `Participant ID: ${participantID}`);
+
+      startBtn.addEventListener('click', () => {
+            if (!welcomeScreen.getAttribute('visible')) return;
+            function startNextParticipant() {
+            // 设置拉丁方阵顺序
+            const latinOrders = [
+              ["baseline", "fixed", "dynamic"],
+              ["fixed", "dynamic", "baseline"],
+              ["dynamic", "baseline", "fixed"]
+            ];
+            modeOrder.length = 0;
+            latinOrders[participantID % 3].forEach(m => modeOrder.push(m));
+
+            // 重置状态
+            currentModeIndex = 0;
+            currentPinIndex = 0;
+            totalRounds = 0;
+            logs = [];
+
+            // 启动第一轮 PIN 实验
+            startPINPad();
+          }
+
+              console.log(' Gaze start triggered');
+
+              welcomeScreen.setAttribute('visible', false);
+              startNextParticipant(); // 启动拉丁顺序实验
+            });
+
+
+
+    function setHighlight(id) {
+      ['fixedBtn','baselineBtn','dynamicBtn'].forEach(btn=>{
+        const col = btn==='fixedBtn'? '#66BB6A'
+                  : btn==='baselineBtn'? '#42A5F5'
+                  : '#EF5350';
+        document.getElementById(btn).setAttribute('color',col);
+      });
+      if (id) {
+        const hl = id==='fixedBtn'? '#A5D6A7'
+                 : id==='baselineBtn'? '#90CAF9'
+                 : '#EF9A9A';
+        document.getElementById(id).setAttribute('color', hl);
+      }
+    }
+
+
+    ['deleteBtn','confirmBtn'].forEach(id=>{
+      addHoverEffect(document.getElementById(id));
+    });
+
+        // Add hover effect to start button
+    addHoverEffect(startBtn);
+        // Start button gaze click → start first round
+
+
+
+
+    deleteBtn.addEventListener('click',()=>{
+      if (!inputPIN) return;
+      inputPIN = inputPIN.slice(0,-1);
+      status.setAttribute('value','PIN: '+inputPIN);
+      deleteCount++;
+    });
+
+
+
+    confirmBtn.addEventListener('click', () => {
+      if (inputPIN.length < 4) {
+
+        showErrorPopup('PIN must be 4 digits!');
+        return;
+      }
+
+      const targetPIN = pinList[currentPinIndex];
+      const isCorrect = (inputPIN === targetPIN);
+
+      if (!isCorrect) {
+        errorCount++;
+
+        showErrorPopup('Incorrect PIN! Please try again.');
+        inputPIN = '';
+        status.setAttribute('value', 'PIN: ');
+        return;
+      }
+
+
+
+
+
+       // 记录数据
+      lastLog.pinEntered = inputPIN;
+      lastLog.isCorrect  = true;
+      lastLog.errors     = errorCount;
+      // 正确输入 → 弹出确认弹窗
+      showPopup(Date.now() - startTime);
+    });
+
+
+     nextBtn.addEventListener('click', () => {
+     if (!nextBtnEntity.getAttribute('visible')) return; // 按钮隐藏时丢弃事件
+      participantID += 1;
+      localStorage.setItem('participantID', participantID);
+
+      // 设置拉丁顺序
+      const latinOrders = [
+        ["baseline", "fixed", "dynamic"],
+        ["fixed", "dynamic", "baseline"],
+        ["dynamic", "baseline", "fixed"]
+      ];
+      modeOrder.length = 0;
+      latinOrders[participantID % 3].forEach(m => modeOrder.push(m));
+
+      // 重置状态
+      currentModeIndex = 0;
+      currentPinIndex = 0;
+      totalRounds = 0;
+      logs = [];
+
+      // ✨ 重新显示欢迎界面（等待 gaze 触发 Start）
+      welcomeScreen.setAttribute('visible', true);
+      document.getElementById('pidLabel').setAttribute('value', `Participant ID: ${participantID}`);
+
+      // 隐藏其他 UI
+      nextBtnEntity.setAttribute('visible', false);
+      endMessage.setAttribute('visible', false);
+      pinpadSection.setAttribute('visible', false);
+      confirmPopup.setAttribute('visible', false);
+    });
+
+
+
+
+
+    function startPINPad() {
+      const mode = modeOrder[currentModeIndex]; // get current mode
+      const targetPIN = pinList[currentPinIndex];
+
+      pinpad.setAttribute('visible', true);
+      deleteBtn.setAttribute('visible', true);
+      confirmBtn.setAttribute('visible', true);
+
+      isDynamic  = (mode === 'dynamic');
+      isBaseline = (mode === 'baseline');
+      inputPIN   = '';
+      deleteCount = 0;
+      errorCount = 0;
+
+      lastLog = {
+        mode: isBaseline ? 'Baseline 2D' : isDynamic ? 'Dynamic' : 'Fixed',
+        modeKey: mode,
+        modeIndex: currentModeIndex,
+        roundInMode: currentPinIndex + 1,
+        totalIndex: totalRounds + 1,
+        pinTarget: targetPIN,
+        pinEntered: '',
+        isCorrect: false,
+        deletes: 0,
+        errors: 0,
+        timeMs: 0,
+        timestamp: new Date().toISOString()
+      };
+
+      modeText.setAttribute('value', `Mode: ${lastLog.mode}`);
+      status.setAttribute('value', 'PIN: ');
+      targetPINText.setAttribute('value', 'Target: ' + targetPIN);
+
+      welcomeScreen.setAttribute('visible', false);
+      nextBtnEntity.setAttribute('visible', false);
+      endMessage.setAttribute('visible', false);
+
+      modeSel.setAttribute('visible', false);
+      pinpadSection.setAttribute('visible', true);
+      confirmPopup.setAttribute('visible', false);
+
+      startTime = Date.now();
+      const baseOffsetX = 0.3
+
+    if (isBaseline) {
+      modeText.setAttribute('position', '0 3.0 -1.5');
+      status.setAttribute('position', '0 2.8 -1.5');
+      targetPINText.setAttribute('position', '0 2.6 -1.5');
+
+      // 2D键盘整体右移
+      pinpad.setAttribute('position', `${baseOffsetX} 0 0`);
+
+      // Delete / Confirm 也右移同样的量
+      deleteBtn.setAttribute('position', `${-0.5 + baseOffsetX} 0.5 -1.5`);
+      confirmBtn.setAttribute('position', `${ 0.5 + baseOffsetX} 0.5 -1.5`);
+    } else {
+      pinpad.setAttribute('position', '0 0 0');
+      deleteBtn.setAttribute('position', '-0.6 2.0 -1.5');
+      confirmBtn.setAttribute('position', ' 0.6 2.0 -1.5');
+    }
+      buildPINPad(isBaseline);
+
+    }
+
+
+
+    function buildPINPad(isBaselineFlag) {
+      pinpad.innerHTML = '';
+      buttons = [];
+
+      if (isBaselineFlag) {
+        const grid = [
+          ['1', '2', '3'],
+          ['4', '5', '6'],
+          ['7', '8', '9'],
+          ['', '0', '']
+        ];
+        const yOffset = 0.3;
+        grid.forEach((row, r) => {
+          row.forEach((val, c) => {
+            if (!val) return;
+            const plane = document.createElement('a-plane');
+            plane.setAttribute('width', '0.35');
+            plane.setAttribute('height', '0.35');
+            plane.setAttribute('color', '#4CC3D9');
+            plane.setAttribute(
+                    'position',
+                    `${-0.5 + c * 0.5} ${2.0 + yOffset - r * 0.6} -1.5`
+            );
+            plane.setAttribute('rotation', '0 0 0');
+            addHoverEffect(plane);
+
+            const text = document.createElement('a-text');
+            text.setAttribute('value', val);
+            text.setAttribute('align', 'center');
+            text.setAttribute('color', '#000');
+            text.setAttribute('width', '2');
+            text.setAttribute('position', '0 0 0.01');
+            plane.appendChild(text);
+
+            plane.addEventListener('click', () => onKeyPress(val, plane));
+
+            pinpad.appendChild(plane);
+            buttons.push(plane);
+          });
+        });
+      } else {
+        const positions = isDynamic
+                ? shuffleArray(fixedPositions3D.slice())
+                : fixedPositions3D;
+
+
+        positions.forEach((pos, i) => {
+          const box = document.createElement('a-box');
+          box.setAttribute('width', '0.3');
+          box.setAttribute('height', '0.3');
+          box.setAttribute('depth', '0.3');
+          box.setAttribute('color', '#4CC3D9');
+          box.setAttribute('position', `${pos.x} ${pos.y} ${pos.z}`);
+          addHoverEffect(box);
+          box.setAttribute('data-value', labels[i]);
+          const faces = [
+            {rot: '0 0 0', posOffset: [0, 0, 0.151]},
+            {rot: '0 180 0', posOffset: [0, 0, -0.151]},
+            {rot: '0 90 0', posOffset: [0.151, 0, 0]},
+            {rot: '0 -90 0', posOffset: [-0.151, 0, 0]},
+            {rot: '90 0 0', posOffset: [0, -0.151, 0]},
+            {rot: '-90 0 0', posOffset: [0, 0.151, 0]}
+          ];
+          faces.forEach(face => {
+            const f = document.createElement('a-plane');
+            f.setAttribute('width', '0.28');
+            f.setAttribute('height', '0.28');
+            f.setAttribute('color', '#4CC3D9');
+            f.setAttribute('position',
+                    `${face.posOffset[0]} ${face.posOffset[1]} ${face.posOffset[2]}`
+            );
+            f.setAttribute('rotation', face.rot);
+            f.setAttribute('material', 'side: double');
+            const t = document.createElement('a-text');
+            t.setAttribute('value', labels[i]);
+            t.setAttribute('align', 'center');
+            t.setAttribute('color', '#000');
+            t.setAttribute('width', '2');
+            t.setAttribute('position', '0 0 0.01');
+            t.setAttribute('look-at', '#camera');
+            f.appendChild(t);
+            box.appendChild(f);
+          });
+
+
+
+          box.addEventListener('click', () => {
+            if (isDynamic) {
+              const currentGaze = getGazePosition();
+              if (!isGazeMovedEnough(currentGaze, lastGazePosition)) {
+                console.log('Gaze no move');
+                return;
+              }
+              lastGazePosition = currentGaze;
+            }
+
+            if (inputPIN.length < 4) {
+              inputPIN += labels[i];
+              status.setAttribute('value', 'PIN: ' + inputPIN);
+
+              const planes = box.querySelectorAll('a-plane');
+              planes.forEach(p => flashColor(p, '#FFFFFF', 200));
+
+              if (isDynamic) {
+                setTimeout(() => {
+                  shuffleAndRearrange();
+                }, 200);
+              }
+            }
+          });
+
+
+
+
+
+
+          pinpad.appendChild(box);
+          buttons.push(box);
+        });
+
+      }
+
+    }
+
+
+
+
+
+
+    function onKeyPress(d, el = null) {
+      if (inputPIN.length < 4) {
+        inputPIN += d;
+        status.setAttribute('value', 'PIN: ' + inputPIN);
+
+        if (el) {
+          flashColor(el, '#FFFFFF', 200);  //  正确地对点击的按钮闪烁
+        }
+      }
+    }
+
+
+
+    function shuffleAndRearrange() {
+      const shuffled = shuffleArray(fixedPositions3D.slice());
+      buttons.forEach((btn,idx) => {
+        const p = shuffled[idx];
+        btn.setAttribute('position',`${p.x} ${p.y} ${p.z}`);
+      });
+    }
+
+
+
+
+
+
+    function showPopup(elapsed) {
+      confirmPopup.setAttribute('visible', true);
+      pinpad.setAttribute('visible', false);
+      deleteBtn.setAttribute('visible', false);
+      confirmBtn.setAttribute('visible', false);
+      pinpadSection.setAttribute('visible', true);
+
+      const currentMode = modeOrder[currentModeIndex];
+      const targetPIN = pinList[currentPinIndex];
+      const currentRound = totalRounds + 1;
+      document.getElementById('popupRound')
+              .setAttribute('value', `Round: ${currentRound} / 15`);
+
+      document.getElementById('popupPIN')
+        .setAttribute('value', `Target PIN: ${targetPIN}`);
+      document.getElementById('popupMode').setAttribute('value', `Mode: ${lastLog.mode}`);
+      document.getElementById('popupTime').setAttribute('value', `Time: ${elapsed}ms`);
+      document.getElementById('popupDeletes')
+        .setAttribute('value', `Deletes: ${deleteCount}`);
+      document.getElementById('popupErrors')
+        .setAttribute('value', `Errors:  ${errorCount}`);
+
+
+      Object.assign(lastLog, {
+         participant: participantID,
+         timeMs: elapsed,
+         deletes: deleteCount,
+         errors: errorCount,
+         timestamp: new Date().toISOString()
+       });
+      //  2秒后自动进入下一轮
+    setTimeout(() => {
+      logs.push({ ...lastLog });
+
+      currentPinIndex++;
+      totalRounds++;
+
+      // —— 情况 A：本模式刚好做完（5 轮），且不是最后一个模式 → 停下，弹出“模式完成面板”
+      if (currentPinIndex >= pinList.length && currentModeIndex < modeOrder.length - 1) {
+        // 隐藏当前交互 UI
+        confirmPopup.setAttribute('visible', false);
+        pinpadSection.setAttribute('visible', false);
+
+        // 面板文案
+        modeBreakTitle.setAttribute('value', `Mode "${lastLog.mode}" Completed`);
+        modeBreakHint.setAttribute(
+          'value',
+          'Please complete the paper questionnaire for this mode.\nWhen ready, gaze at "Next Mode".'
+        );
+
+        // 显示面板并等待用户 gaze 点击 nextModeBtn
+        modeBreakPanel.setAttribute('visible', true);
+        return; // ← 这里不自动进入下一模式
+      }
+
+      // —— 情况 B：最后一个模式也完成 → 走原有“实验完成”流程
+      if (currentPinIndex >= pinList.length && currentModeIndex >= modeOrder.length - 1) {
+        // 完成本参与者的日志合并与收尾
+        allLogs.push(...logs);
+        localStorage.setItem('allLogs', JSON.stringify(allLogs));
+        confirmPopup.setAttribute('visible', false);
+        pinpadSection.setAttribute('visible', false);
+        endMessage.setAttribute('visible', true);
+        nextBtnEntity.setAttribute('visible', true);
+        return;
+      }
+
+      // —— 情况 C：本模式未完成（<5 轮）→ 继续本模式下一轮
+      confirmPopup.setAttribute('visible', false);
+      startPINPad();
+    }, 3000);
+
+    }
+
+
+    function showErrorPopup(message) {
+      const popup = document.getElementById('popup');
+      const popupBg = document.getElementById('popup-bg');
+      const popupText = document.getElementById('popupText');
+
+      popupText.setAttribute('value', message);
+      popup.setAttribute('visible', true);
+      popupBg.setAttribute('width', 2);   // 显示宽度
+      popupBg.setAttribute('height', 1);  // 显示高度
+
+      setTimeout(() => {
+        popup.setAttribute('visible', false);
+        popupBg.setAttribute('width', 0);   // 消除阻挡
+        popupBg.setAttribute('height', 0);
+      }, 2000); // 显示 2 秒
+    }
+
+
+
+
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function addHoverEffect(el) {
+      const normal = el.getAttribute('color'),
+            hover  = shadeColor(normal,20);
+      el.addEventListener('mouseenter', () => el.setAttribute('color',hover));
+      el.addEventListener('mouseleave', () => el.setAttribute('color',normal));
+    }
+
+    function shadeColor(color, percent) {
+      const f = parseInt(color.slice(1),16),
+            t = percent<0?0:255,
+            p = percent<0? -percent:percent,
+            R = f>>16, G = f>>8&0xFF, B = f&0xFF,
+            r = Math.round((t-R)*p/100+R),
+            g = Math.round((t-G)*p/100+G),
+            b = Math.round((t-B)*p/100+B);
+      return `#${(0x1000000 + r*0x10000 + g*0x100 + b).toString(16).slice(1)}`;
+    }
+
+
+    function flashColor(el, flashColor = '#FFFFFF', duration = 200) {
+      const originalColor = el.getAttribute('material')?.color || '#4CC3D9';
+      el.setAttribute('material', 'color', flashColor);
+      setTimeout(() => {
+        el.setAttribute('material', 'color', originalColor);
+      }, duration);
+    }
+
+    function getGazePosition() {
+      const camera = document.querySelector('#camera');
+      const direction = new THREE.Vector3();
+      camera.object3D.getWorldDirection(direction);
+      const position = new THREE.Vector3();
+      camera.object3D.getWorldPosition(position);
+      return position.add(direction.multiplyScalar(1.5)); // gaze 前方 1.5 米的位置
+    }
+    function isGazeMovedEnough(newPos, oldPos, threshold = 0.05) {
+      if (!newPos || !oldPos) return true; // 第一次点击允许
+      return newPos.distanceTo(oldPos) > threshold;
+    }
+
+
+
+    // 导出 CSV 功能
+
+
+    exportBtn.addEventListener('click', () => {
+      // 优先导出累计的 allLogs；如果还没有累计，就导出当前 logs
+      const dataToExport = allLogs.length ? allLogs : logs;
+      if (dataToExport.length === 0) {
+        alert('No data to export.');
+        return;
+      }
+
+      const header = ['participant','modeKey','mode','modeIndex','roundInMode','totalIndex',
+                      'pinTarget','pinEntered','isCorrect','errors','deletes','timeMs','timestamp'];
+
+      const rows = dataToExport.map(r => header.map(k => {
+        if (k === 'pinTarget' || k === 'pinEntered') return `"${r[k] ?? ''}"`; // 保留前导0
+        return r[k] ?? '';
+      }));
+
+      const csv = header.join(',') + '\n' + rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const ts = new Date().toISOString().replace(/[:.]/g, '-'); // ← 补上时间戳
+      a.href = url;
+      a.download = `ALL_participants_logs_${ts}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+  </script>
+</body>
+</html>
